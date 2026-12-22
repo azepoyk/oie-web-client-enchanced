@@ -6,8 +6,8 @@ This folder contains focused screenshots and short notes for the 4 features inte
 
 | Feature | Upstream PR | Screenshots |
 |---|---|---|
-| Editor URL parameters (`feat/editor-url-params`) | `#164` | *(no visual change — see [PLUGINS.md](../web-administrator/PLUGINS.md))* |
-| Messages view URL parameters (`feat/messages-url-params`) | — | *(no visual change — see [PLUGINS.md](../web-administrator/PLUGINS.md))* |
+| Editor URL parameters (`feat/editor-url-params`) | `#164` | [editor-url-params.png](images/editor-url-params.png) |
+| Messages view URL parameters (`feat/messages-url-params`) | — | [messages-url-params.png](images/messages-url-params.png) |
 | Sibling connectors on filtered messages (`feat/messages-sibling-connectors`, `WA-15`) | `#168` | [messages-sibling-connectors-before.png](images/messages-sibling-connectors-before.png), [messages-sibling-connectors-after.png](images/messages-sibling-connectors-after.png) |
 | Mappings top-alignment & quick filters (`feat/mappings-table-filters`) | `#171` | [mappings-table-filters.png](images/mappings-table-filters.png) |
 

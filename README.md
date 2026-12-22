@@ -17,6 +17,8 @@ Open a specific channel-editor tab, destination, script, or filter/transformer s
 
 Unknown or out-of-bounds values fall back safely to the first item or the `Summary` tab.
 
+![Channel editor opened via URL parameters](doc/images/editor-url-params.png)
+
 ---
 
 ### 2. Messages view URL parameters (`feat/messages-url-params`)
@@ -26,7 +28,9 @@ Share links or navigate directly to **Messages** with search criteria pre-filled
 - **Search toolbar**: `metaDataId`, `status` (case-insensitive, comma-separated or repeated), `startDate`, `endDate`, `textSearch`, `textSearchRegex`, `messageId`.
 - ***Advanced* filters**: `minMessageId`, `maxMessageId`, `minOriginalId`, `maxOriginalId`, `minImportId`, `maxImportId`, `serverId`, `excludedMetaDataId`, `minSendAttempts`, `maxSendAttempts`, `attachment`, `error`.
 
-Example: `/messages/c-started?metaDataId=2&status=ERROR&textSearch=%5EMSH&textSearchRegex=true`
+Example: `/messages/c-started?status=ERROR&textSearch=^MSH&textSearchRegex=true&metaDataId=2`
+
+![Messages view pre-filled via URL parameters](doc/images/messages-url-params.png)
 
 ---
 
