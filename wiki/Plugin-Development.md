@@ -732,6 +732,19 @@ Plugins can navigate directly to a specific channel-editor tab, destination, cha
 - **`/channels/:id/{filter|transformer|response}/:metaDataId`**
   - `?step=<indexPath>` — selects the step/rule at the given **0-based** index or dot-separated iterator path (e.g. `0`, `1.0`). Note that `?step=` is 0-based while the `#` column in the grid starts at 1. Invalid or out-of-bounds paths fall back to `[0]` (or no selection when empty).
 
+### Messages view query parameters
+
+Plugins can navigate directly to filtered channel messages via `platform.router.navigate('/messages/:channelId?...')`:
+
+- **Main search bar:**
+  - `?metaDataId=<id>` (or comma-separated / repeated keys) — a single ID selects that connector in the toolbar **Connector** dropdown without activating *Advanced*; multiple IDs stage `includedMetaDataIds` in *Advanced*.
+  - `?status=<STATUS>` (comma-separated or repeated keys, case-insensitive: `RECEIVED`, `TRANSFORMED`, `FILTERED`, `QUEUED`, `SENT`, `ERROR`, `PENDING`) — selects the matching statuses in the toolbar **Status** filter.
+  - `?startDate=YYYY-MM-DDTHH:mm` / `?endDate=YYYY-MM-DDTHH:mm` — pre-fills the toolbar date range inputs.
+  - `?textSearch=<text>` and `?textSearchRegex=true` — pre-fills the toolbar text search input and regex checkbox.
+  - `?messageId=<id>` — positions the opening page on the target message and selects it.
+- **Scalar & boolean *Advanced* filters:**
+  - `?minMessageId=`, `?maxMessageId=`, `?minOriginalId=`, `?maxOriginalId=`, `?minImportId=`, `?maxImportId=`, `?serverId=`, `?excludedMetaDataId=`, `?minSendAttempts=`, `?maxSendAttempts=`, `?attachment=true`, `?error=true`.
+
 ### Channel tag helpers
 
 Both helpers return `Promise<ChannelTag[]>` through the shared engine session:

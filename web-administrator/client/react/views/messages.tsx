@@ -64,6 +64,7 @@ import { RailPane, TaskButton, SegPill } from '../ui.jsx';
 import { Icon } from '../bridges.jsx';
 import * as router from '../../core/router.js';
 import { calendarRange, DateRangeFields, emptyDateRange } from '../date-time-field.jsx';
+import { resolveMessageUrlCriteria } from '../../core/message-navigation.js';
 import { on, scopedKey } from '../../core/store.js';
 import { captureEngineSession } from '../../core/engine-fetch.js';
 import {
@@ -2611,20 +2612,33 @@ export function MessagesView({ params, query }: any) {
     const channelNameRef = useRef(channelId);
 
     // The Dashboard, quick selector and Advanced dialog share one staged filter.
+    // Deep-links can pre-fill both the main search bar (single metaDataId,
+    // status, dates, text) and scalar/boolean Advanced fields.
+    const initialCriteriaRef = useRef<any>(null);
+    if (!initialCriteriaRef.current) {
+        const rawQuery = typeof location !== 'undefined' && location.search ? location.search : query;
+        initialCriteriaRef.current = resolveMessageUrlCriteria(rawQuery, { hasTargetMessageId: query.messageId != null });
+    }
+    const initialCriteria = initialCriteriaRef.current;
+
     const [adv, setAdv] = useState<any>(() => {
-        const criteria = defaultAdvancedCriteria();
-        if (!targetMessageId && query.metaDataId != null && query.metaDataId !== '') {
-            return { ...criteria, includedMetaDataIds: [Number(query.metaDataId)] };
+        const criteria = { ...defaultAdvancedCriteria(), ...initialCriteria.advanced };
+        if (!targetMessageId && initialCriteria.connectorVal !== '') {
+            criteria.includedMetaDataIds = [Number(initialCriteria.connectorVal)];
         }
         return criteria;
     });
     const advOn = advIsActive(adv);
 
     /* ---- criteria state ---- */
-    const [dates, setDates] = useState(emptyDateRange);
-    const [statusSel, setStatusSel] = useState(() => new Set());
-    const [textSearch, setTextSearch] = useState('');
-    const [textRegex, setTextRegex] = useState(false);
+    const [dates, setDates] = useState(() => (
+        initialCriteria.startDate || initialCriteria.endDate
+            ? { ...emptyDateRange(), start: initialCriteria.startDate, end: initialCriteria.endDate }
+            : emptyDateRange()
+    ));
+    const [statusSel, setStatusSel] = useState(() => new Set(initialCriteria.statuses));
+    const [textSearch, setTextSearch] = useState(initialCriteria.textSearch);
+    const [textRegex, setTextRegex] = useState(initialCriteria.textRegex);
     const [pageSize, setPageSize] = useState(() => String(Number(getPref('messagePageSize')) || PREF_DEFAULTS.messagePageSize));
     const [searchSummary, setSearchSummary] = useState('Current Search: (none — press Search)');
     const [criteriaCollapsed, setCriteriaCollapsed] = useState(false);
