@@ -2702,8 +2702,8 @@ export function MessagesView({ params, query }: any) {
     /* ---- criteria state ---- */
     const [dates, setDates] = useState(() => (
         initialCriteria.startDate || initialCriteria.endDate
-            ? { ...emptyDateRange(), start: initialCriteria.startDate, end: initialCriteria.endDate }
-            : emptyDateRange()
+            ? { ...emptyDateRange, start: initialCriteria.startDate, end: initialCriteria.endDate }
+            : emptyDateRange
     ));
     const [statusSel, setStatusSel] = useState(() => new Set(initialCriteria.statuses));
     const [textSearch, setTextSearch] = useState(initialCriteria.textSearch);
@@ -3273,7 +3273,7 @@ export function MessagesView({ params, query }: any) {
         return message;
     }
 
-    async function showAllConnectorsTask(row = requireSelection(), preferredMetaDataId?: any) {
+    async function showAllConnectorsTask(row = selectedRef.current?.m, preferredMetaDataId?: any) {
         if (!row) return;
         const currentSelected = selectedRef.current;
         const isSameRow = currentSelected && String(currentSelected.m?.messageId) === String(row.messageId);
