@@ -1,31 +1,79 @@
 # oie-web-client-enchanced
 
-Fork personnel de [gibson9583/oie-web-client](https://github.com/gibson9583/oie-web-client) intégrant plusieurs améliorations UX et de navigation profonde (deep-link) par URL.
+Personal fork of [gibson9583/oie-web-client](https://github.com/gibson9583/oie-web-client) integrating 4 UX and URL deep-linking improvements, designed to work smoothly with monitoring plugins such as **Flow UI**.
 
-## Ajouts intégrés
+See [web-administrator/PLUGINS.md](web-administrator/PLUGINS.md) for the complete URL parameter reference for plugin authors, and [doc/README.md](doc/README.md) for the screenshot index.
 
-- **`feat/editor-url-params`** — Paramètres URL dans les éditeurs de canal et d’étapes :
-  - `/channels/:id/edit?tab=...&metaDataId=...&script=...`
-  - `/channels/:id/{filter|transformer|response}/:metaDataId?step=...` (index 0-based ou chemin d’itérateur)
-- **`feat/messages-url-params`** — Paramètres URL dans la vue **Messages** (`/messages/:channelId?...`) pour pré-remplir la barre de recherche (`metaDataId`, `status`, `startDate`, `endDate`, `textSearch`, `textSearchRegex`, `messageId`) et les filtres *Advanced*.
-- **`feat/messages-sibling-connectors`** — Action **Show All Connectors** (icône à côté de l’ID, menu contextuel et **Message Tasks**) permettant de charger en place les connecteurs masqués par un filtre.
-- **`feat/mappings-table-filters`** — Alignement en haut des cellules et filtres rapides (portée + recherche texte) dans l’onglet **Mappings** d’un message.
+---
 
-La documentation détaillée des paramètres URL pour les plugins se trouve dans [web-administrator/PLUGINS.md](web-administrator/PLUGINS.md).
+## Integrated Additions
 
-## Build sur GitHub (WAR & Node.js)
+### 1. Editor URL parameters (`feat/editor-url-params`)
 
-Le workflow [build-war.yml](.github/workflows/build-war.yml) compile, vérifie et génère les livrables sans dépendre de Docker Hub :
+Open a specific channel-editor tab, destination, script, or filter/transformer step directly from a link or plugin:
 
-- **Artifact automatique** : à chaque push sur `main` ou lancement manuel (*Actions → Build WAR (Fork) → Run workflow*), téléchargez l’artifact `oie-webadmin-build` contenant :
-  - `oie-webadmin.war` (déploiement embarqué OIE)
-  - `oie-webadmin-node.tar.gz` (déploiement Node.js autonome)
-  - `release-receipt.json` et les sommes SHA-256
-- **GitHub Release** : poussez un tag `vX.Y.Z` correspondant à la version dans `package.json` pour publier automatiquement ces fichiers dans une Release.
+- `/channels/:id/edit?tab=summary|source|destinations|scripts|<pluginId>&metaDataId=<id>&script=<key>`
+- `/channels/:id/{filter|transformer|response}/:metaDataId?step=<indexPath>` (**0-based** index or iterator path, e.g. `1.1`)
 
-## Développement local
+Unknown or out-of-bounds values fall back safely to the first item or the `Summary` tab.
 
-Prérequis : Node.js `22.23.4+` (et JDK `17+` uniquement pour `build:war`).
+---
+
+### 2. Messages view URL parameters (`feat/messages-url-params`)
+
+Share links or navigate directly to **Messages** with search criteria pre-filled and executed on load (`/messages/:channelId?...`):
+
+- **Search toolbar**: `metaDataId`, `status` (case-insensitive, comma-separated or repeated), `startDate`, `endDate`, `textSearch`, `textSearchRegex`, `messageId`.
+- ***Advanced* filters**: `minMessageId`, `maxMessageId`, `minOriginalId`, `maxOriginalId`, `minImportId`, `maxImportId`, `serverId`, `excludedMetaDataId`, `minSendAttempts`, `maxSendAttempts`, `attachment`, `error`.
+
+Example: `/messages/c-started?metaDataId=2&status=ERROR&textSearch=%5EMSH&textSearchRegex=true`
+
+---
+
+### 3. Show All Connectors on filtered messages (`feat/messages-sibling-connectors`)
+
+When a search is filtered by `Status` or `Connector` (e.g. `status=ERROR`), the OIE API only returns matching connectors, hiding `Source` and sibling destinations.
+
+A **Show All Connectors** action is available on demand (zero extra requests when loading search results) from:
+- the icon beside the message ID,
+- the row right-click context menu,
+- the **Message Tasks** rail.
+
+Clicking it hydrates the full message in place, expands all sibling connectors, and preserves PHI auditing.
+
+**Before** (`Source` and 3 sibling destinations hidden — icon and rail button highlighted):
+
+![Filtered message before loading sibling connectors](doc/images/messages-sibling-connectors-before.png)
+
+**After** clicking **Show All Connectors** (`Source` + 3 sibling destinations loaded in place):
+
+![Filtered message after loading all sibling connectors](doc/images/messages-sibling-connectors-after.png)
+
+---
+
+### 4. Mappings top-alignment and quick filters (`feat/mappings-table-filters`)
+
+In the message detail **Mappings** tab:
+- `Scope`, `Variable`, and `Value` cells are top-aligned (`vertical-align: top`) so multiline values (such as `headers`) stay readable,
+- a quick filter bar filters by **scope** (`All`, `Source`, `Connector`, `Channel`, `Response`) and by **text** (variable or value, case-insensitive), displaying a `X / Y` count.
+
+![Mappings tab with quick filters and top-aligned cells highlighted](doc/images/mappings-table-filters.png)
+
+---
+
+## GitHub Builds (WAR & Node.js)
+
+The [build-war.yml](.github/workflows/build-war.yml) workflow builds, checks, and packages artifacts without relying on Docker Hub:
+
+- **Automatic artifact**: on every push to `main` or manual run (*Actions → Build WAR (Fork) → Run workflow*), download the `oie-webadmin-build` artifact containing:
+  - `oie-webadmin.war` (embedded OIE deployment)
+  - `oie-webadmin-node.tar.gz` (standalone Node.js deployment)
+  - `release-receipt.json` and SHA-256 checksums
+- **GitHub Release**: push a `vX.Y.Z` tag matching the version in `package.json` to automatically publish these files to a Release.
+
+## Local Development
+
+Requirements: Node.js `22.23.4+` (and JDK `17+` for `build:war` only).
 
 ```bash
 npm ci
