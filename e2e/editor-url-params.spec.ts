@@ -207,6 +207,69 @@ test.describe('Editor URL parameters', () => {
         await expect(page.locator('.panel input[type=text]').first()).toHaveValue('Edited Channel Name');
     });
 
+    test('intra-editor navigation updates tab, destination, and script in place while preserving unsaved edits', async ({ page }) => {
+        await mockEngine(page, { [`GET /channels/${CHANNEL_ID}`]: { channel: makeRichChannel() } });
+
+        await page.goto(`/channels/${CHANNEL_ID}/edit`);
+        const nameField = page.locator('.panel input[type=text]').first();
+        await nameField.fill('Unsaved Draft Name');
+        await expect(page.getByRole('button', { name: 'Save Changes', exact: true })).toBeVisible();
+
+        // Jump to Source via ?tab=Source
+        await page.evaluate(async (id) => {
+            const mod = await import(String('/core/pkg-shell.js'));
+            mod.platform.router.navigate(`/channels/${id}/edit?tab=Source`);
+        }, CHANNEL_ID);
+        await expect(page.getByRole('tab', { name: 'Source', exact: true })).toHaveAttribute('aria-selected', 'true');
+        await expect(page.getByRole('button', { name: 'Save Changes', exact: true })).toBeVisible();
+
+        // Jump to destination 3 via ?metaDataId=3, then switch in place to ?metaDataId=5
+        await page.evaluate(async (id) => {
+            const mod = await import(String('/core/pkg-shell.js'));
+            mod.platform.router.navigate(`/channels/${id}/edit?metaDataId=3`);
+        }, CHANNEL_ID);
+        await expect(page.getByRole('tab', { name: 'Destinations', exact: true })).toHaveAttribute('aria-selected', 'true');
+        await expect(page.locator('.dest-grid tbody tr.selected td.num')).toHaveText('3');
+
+        await page.evaluate(async (id) => {
+            const mod = await import(String('/core/pkg-shell.js'));
+            mod.platform.router.navigate(`/channels/${id}/edit?metaDataId=5`);
+        }, CHANNEL_ID);
+        await expect(page.locator('.dest-grid tbody tr.selected td.num')).toHaveText('5');
+        await expect(page.locator('.dest-grid tbody tr.selected input.grid-name')).toHaveValue('Dest Five');
+
+        // Manually switch away, then re-navigate to the exact same ?metaDataId=5
+        await page.getByRole('tab', { name: 'Summary', exact: true }).click();
+        await expect(nameField).toHaveValue('Unsaved Draft Name');
+        await page.evaluate(async (id) => {
+            const mod = await import(String('/core/pkg-shell.js'));
+            mod.platform.router.navigate(`/channels/${id}/edit?metaDataId=5`);
+        }, CHANNEL_ID);
+        await expect(page.getByRole('tab', { name: 'Destinations', exact: true })).toHaveAttribute('aria-selected', 'true');
+        await expect(page.locator('.dest-grid tbody tr.selected td.num')).toHaveText('5');
+
+        // Jump to preprocessor script, then switch in place to postprocessor via ?script=
+        await page.evaluate(async (id) => {
+            const mod = await import(String('/core/pkg-shell.js'));
+            mod.platform.router.navigate(`/channels/${id}/edit?script=preprocessor`);
+        }, CHANNEL_ID);
+        await expect(page.getByRole('tab', { name: 'Scripts', exact: true })).toHaveAttribute('aria-selected', 'true');
+        await expect(page.locator('[role="tabpanel"] select')).toHaveValue('preprocessingScript');
+        await expect.poll(() => scriptEditorValue(page)).toContain('// preprocessor script');
+
+        await page.evaluate(async (id) => {
+            const mod = await import(String('/core/pkg-shell.js'));
+            mod.platform.router.navigate(`/channels/${id}/edit?script=postprocessingScript`);
+        }, CHANNEL_ID);
+        await expect(page.locator('[role="tabpanel"] select')).toHaveValue('postprocessingScript');
+        await expect.poll(() => scriptEditorValue(page)).toContain('// postprocessor script');
+
+        // Unsaved channel draft is still intact
+        await expect(page.getByRole('button', { name: 'Save Changes', exact: true })).toBeVisible();
+        await page.getByRole('tab', { name: 'Summary', exact: true }).click();
+        await expect(page.locator('.panel input[type=text]').first()).toHaveValue('Unsaved Draft Name');
+    });
+
     test('filter, transformer, and response routes select the requested ?step= and fall back safely', async ({ page }) => {
         await mockEngine(page, { [`GET /channels/${CHANNEL_ID}`]: { channel: makeRichChannel() } });
 

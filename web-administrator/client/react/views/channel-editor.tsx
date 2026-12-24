@@ -2404,6 +2404,25 @@ function DestinationsTab({ channel, version, engineTypes, markDirty, actionsRef,
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    // React to intra-editor query-param updates (?metaDataId=...) after mount
+    // without remounting the editor or overriding initialDestinationId on mount.
+    const metaMountedRef = useRef(false);
+    useEffect(() => {
+        if (!metaMountedRef.current) {
+            metaMountedRef.current = true;
+            return;
+        }
+        if (initialMetaDataId == null || String(initialMetaDataId).trim() === '') return;
+        const nextId = resolveDestinationId(oie.destinationsOf(channel), initialMetaDataId);
+        setSelectedId(nextId);
+        refresh();
+        const frame = window.requestAnimationFrame(() => {
+            tableRef.current?.el?.querySelector('tbody tr.selected')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        });
+        return () => cancelAnimationFrame(frame);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [initialMetaDataId]);
+
     /* Mapping token insertion (click) — into the last focused field/editor. */
     function insertToken(token: any) {
         const target = insertTargetRef.current;
@@ -2549,6 +2568,28 @@ function ScriptsTab({ channel, markDirty, initialScript }: any) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    // React to intra-editor query-param updates (?script=...) after mount while
+    // keeping any unsaved edits of the script currently shown in the editor.
+    const scriptMountedRef = useRef(false);
+    useEffect(() => {
+        if (!scriptMountedRef.current) {
+            scriptMountedRef.current = true;
+            return;
+        }
+        if (initialScript == null || String(initialScript).trim() === '') return;
+        const editor = editorRef.current;
+        if (editor) channel[currentRef.current.key] = editor.getValue();
+        const next = resolveChannelScript(initialScript);
+        currentRef.current = next;
+        setCurrent(next);
+        if (editor) {
+            switchingRef.current = true;
+            editor.setValue(channel[next.key] ?? '');
+            switchingRef.current = false;
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [initialScript]);
+
     return (
         <div className="flex flex-col flex-1 min-h-0 gap-2.5">
             <div className="form-row items-center">
@@ -2630,10 +2671,36 @@ function EditorBody({ params, query, onTasksChange, apiRef, returning }: any) {
         onTasksChange();
     };
     const handleTabChange = (label: string) => {
+        lastQueryKeyRef.current = null;
         setDestTarget(undefined);
         setScriptTarget(undefined);
         setActiveTab(label);
     };
+
+    // React to intra-editor navigation (/channels/:id/edit?...) after mount
+    // without remounting EditorBody, preserving the channel draft and dirty flag.
+    const queryTab = query?.tab;
+    const queryScript = query?.script;
+    const queryMetaDataId = query?.metaDataId;
+    const queryKey = `${queryTab ?? ''}\0${queryScript ?? ''}\0${queryMetaDataId ?? ''}`;
+    const lastQueryKeyRef = useRef<string | null>(null);
+    const queryMountedRef = useRef(false);
+    useEffect(() => {
+        if (!queryMountedRef.current) {
+            queryMountedRef.current = true;
+            lastQueryKeyRef.current = queryKey;
+            return;
+        }
+        if (queryKey === lastQueryKeyRef.current) return;
+        lastQueryKeyRef.current = queryKey;
+        const hasAny = [queryTab, queryScript, queryMetaDataId]
+            .some(v => v != null && String(v).trim() !== '');
+        if (!hasAny) return;
+        setDestTarget(queryMetaDataId);
+        setScriptTarget(queryScript);
+        setActiveTab(resolveChannelEditorTab(query, platform.channelTabs()));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [query]);
     const destTasksRef = useRef<any>(null);
     const actionsRef = useRef<any>(null);
     const guardImplRef = useRef<any>(null);
